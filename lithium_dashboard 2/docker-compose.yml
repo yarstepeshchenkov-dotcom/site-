@@ -1,0 +1,25 @@
+version: "3.8"
+
+services:
+  dashboard:
+    build: .
+    container_name: intel_dashboard
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      # Пробрасываем существующую БД бота внутрь контейнера.
+      # В .env тогда укажите: DB_PATH=/data/lithium.db
+      - /root/lithium_bot/data:/data
+
+  # Публичный доступ со СЛУЧАЙНЫМ адресом вида https://xxxx-yyyy-zzzz.trycloudflare.com
+  # Без домена, без регистрации, бесплатно. Адрес меняется при перезапуске.
+  # После запуска: docker logs intel_tunnel — там будет ваш публичный URL.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: intel_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://dashboard:8001
+    depends_on:
+      - dashboard

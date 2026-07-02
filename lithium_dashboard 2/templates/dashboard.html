@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ site_name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="notif-stack" class="notif-stack" aria-live="polite"></div>
+
+<header class="topbar">
+    <div class="topbar-left">
+        <span class="brand-mark">{{ site_name[0] }}</span>
+        <span class="brand-name">{{ site_name }} <em>Analytics</em></span>
+    </div>
+    <div class="topbar-right">
+        <div class="site-status" id="site-status">
+            <span class="status-dot status-dot--pending" id="status-dot"></span>
+            <span id="status-label">Проверка сайта…</span>
+        </div>
+        <a href="/logout" class="btn-ghost">Выйти</a>
+    </div>
+</header>
+
+<nav class="tabs">
+    <button class="tab active" data-tab="overview">Дашборд</button>
+    <button class="tab" data-tab="mentions">Упоминания</button>
+    <button class="tab" data-tab="ads">Реклама конкурентов</button>
+    <button class="tab" data-tab="competitors">Конкуренты</button>
+    <button class="tab" data-tab="geo">Гео-анализ</button>
+</nav>
+
+<main class="content">
+
+    <!-- ================= ОБЗОР ================= -->
+    <section id="tab-overview" class="tab-panel active">
+        <div class="cards-row">
+            <div class="stat-card">
+                <div class="stat-card-head">
+                    <span class="stat-label">Всего упоминаний</span>
+                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H6l-3 3v-6.5a8.5 8.5 0 0 1 8.5-8.5h1A8.5 8.5 0 0 1 21 11.5Z"/></svg>
+                </div>
+                <span class="stat-value" id="stat-total">—</span>
+            </div>
+            <div class="stat-card stat-card--positive">
+                <div class="stat-card-head">
+                    <span class="stat-label">Позитивные</span>
+                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <span class="stat-value" id="stat-positive">—</span>
+            </div>
+            <div class="stat-card stat-card--negative">
+                <div class="stat-card-head">
+                    <span class="stat-label">Негативные</span>
+                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 9v4"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 16.5v.01"/></svg>
+                </div>
+                <span class="stat-value" id="stat-negative">—</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-head">
+                    <span class="stat-label">Реклама конкурентов</span>
+                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11v2a1 1 0 0 0 1 1h1l4 4V6L5 10H4a1 1 0 0 0-1 1Z"/><path d="M15 8a4 4 0 0 1 0 8"/><path d="M18 5a8 8 0 0 1 0 14"/></svg>
+                </div>
+                <span class="stat-value" id="stat-ads">—</span>
+            </div>
+        </div>
+
+        <div class="panels-row">
+            <div class="panel panel--chart">
+                <h2>Тренды запросов</h2>
+                <canvas id="trends-chart" height="220"></canvas>
+                <p class="panel-empty" id="trends-chart-empty" hidden>Нет данных по трендам</p>
+            </div>
+            <div class="panel panel--list">
+                <h2>Топ-5 трендов</h2>
+                <ol class="trend-list" id="trend-list">
+                    <li class="muted">Загрузка…</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= УПОМИНАНИЯ ================= -->
+    <section id="tab-mentions" class="tab-panel">
+        <div class="panel-header">
+            <h2>Упоминания бренда</h2>
+            <div class="filter-tabs" id="sentiment-filter">
+                <button class="filter-tab active" data-sentiment="all">Все</button>
+                <button class="filter-tab" data-sentiment="positive">Позитивные</button>
+                <button class="filter-tab" data-sentiment="negative">Негативные</button>
+                <button class="filter-tab" data-sentiment="neutral">Нейтральные</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" id="mentions-table">
+                <thead>
+                    <tr>
+                        <th>Источник</th>
+                        <th>Текст</th>
+                        <th>Тональность</th>
+                        <th>B2B</th>
+                        <th>Дата</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="mentions-tbody">
+                    <tr><td colspan="6" class="muted">Загрузка…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= РЕКЛАМА КОНКУРЕНТОВ ================= -->
+    <section id="tab-ads" class="tab-panel">
+        <div class="panel-header">
+            <h2>Реклама конкурентов</h2>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" id="ads-table">
+                <thead>
+                    <tr>
+                        <th>Конкурент</th>
+                        <th>Заголовок</th>
+                        <th>Платформа</th>
+                        <th>Дата</th>
+                    </tr>
+                </thead>
+                <tbody id="ads-tbody">
+                    <tr><td colspan="4" class="muted">Загрузка…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= КОНКУРЕНТЫ ================= -->
+    <section id="tab-competitors" class="tab-panel">
+        <div class="panel-header">
+            <h2>Карта конкурентов</h2>
+            <div class="filter-tabs" id="segment-filter">
+                <button class="filter-tab active" data-segment="all">Все</button>
+                <button class="filter-tab" data-segment="premium">Премиум</button>
+                <button class="filter-tab" data-segment="middle">Средний</button>
+                <button class="filter-tab" data-segment="mass">Масс-маркет</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" id="competitors-table">
+                <thead>
+                    <tr>
+                        <th>Бренд</th>
+                        <th>Сегмент</th>
+                        <th>Страна</th>
+                        <th>Сайт</th>
+                        <th>Промо-постов собрано</th>
+                    </tr>
+                </thead>
+                <tbody id="competitors-tbody">
+                    <tr><td colspan="5" class="muted">Загрузка…</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="table-footnote">★ — прямой конкурент по позиционированию: с ними LITHIUM сравнивают клиенты в момент выбора. Именно их позиции отслеживаются в гео-анализе.</p>
+    </section>
+
+    <!-- ================= ГЕО-АНАЛИЗ ================= -->
+    <section id="tab-geo" class="tab-panel">
+        <div class="panel-header">
+            <h2>Позиции по городам</h2>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" id="geo-table">
+                <thead id="geo-thead">
+                    <tr><th>Бренд</th></tr>
+                </thead>
+                <tbody id="geo-tbody">
+                    <tr><td class="muted">Загрузка…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
